@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Коммит-квест</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#193047,#08111e 70%);color:#eaf3ff;font:16px/1.5 system-ui}main{width:min(100%,620px);border:1px solid #37536a;background:#101d2c;border-radius:22px;padding:clamp(20px,5vw,40px);box-shadow:0 20px 70px #0006}h1{font-size:clamp(32px,7vw,52px);line-height:1;margin:0 0 16px}h2{font-size:1.35rem}p{color:#bbcedf}progress{width:100%;accent-color:#69e8c3}button{width:100%;display:block;text-align:left;font:inherit;color:inherit;background:#182c3f;border:1px solid #405b72;border-radius:10px;padding:11px 14px;margin:9px 0;cursor:pointer}button:hover:not(:disabled),button:focus-visible{outline:2px solid #69e8c3}button:disabled{cursor:default}button.good{border-color:#69e8c3}button.bad{border-color:#ff9b9b}#next{background:#69e8c3;color:#0b221d;font-weight:700;text-align:center}#feedback{min-height:3em}button[hidden]{display:none}
+</style>
+<main><h1>Коммит-квест</h1><p>Ты дежуришь по репозиторию. Реши 8 ситуаций и набери очки.</p>
+<progress id="progress" max="8" value="0" aria-label="Прогресс"></progress><p id="status"></p>
+<h2 id="question" tabindex="-1"></h2><div id="options"></div><p id="feedback" aria-live="polite"></p><button id="next" hidden></button></main>
+<script>
+const rounds = [
+  ['Новичок хочет понять, что делает проект. Что ему открыть?', 'README', 'Actions', 'Tags', 'README обычно объясняет, зачем нужен проект и как его запустить.'],
+  ['Кнопка «Сохранить» сломалась. Где завести карточку ошибки?', 'Issues', 'Releases', 'Branches', 'Issues — карточки задач и ошибок с обсуждением.'],
+  ['Хочешь поэкспериментировать с кодом отдельно от main. Что создать?', 'Ветку', 'Релиз', 'Закладку', 'Ветка позволяет вести свою линию изменений.'],
+  ['Ты закончил правку. Что запишет её в историю Git?', 'Коммит', 'Звезда', 'Проект', 'Коммит фиксирует изменения и сохраняет сообщение о них.'],
+  ['Коммиты пока только на твоём компьютере. Что отправит их на GitHub?', 'Push', 'Pull', 'Clone', 'Push отправляет локальные коммиты в удалённый репозиторий.'],
+  ['Коллега хочет предложить изменения из своей ветки. Что ему открыть?', 'Pull request', 'Issue', 'Wiki', 'Pull request позволяет обсудить изменения и затем объединить ветки.'],
+  ['Автоматическая проверка упала. Где на GitHub искать её журнал?', 'Actions', 'Stars', 'Projects', 'В Actions можно открыть запуск и посмотреть журнал каждого шага.'],
+  ['Игра уже в репозитории. Что превратит HTML в сайт?', 'GitHub Pages', 'GitHub Issues', 'GitHub Projects', 'GitHub Pages публикует статические файлы как сайт.']
+];
+const byId = id => document.getElementById(id);
+const progress = byId('progress'), status = byId('status'), question = byId('question');
+const options = byId('options'), feedback = byId('feedback'), next = byId('next');
+let index = 0, score = 0;
+
+function showRound() {
+  const [prompt, correct, other, third, explanation] = rounds[index];
+  status.textContent = 'Раунд ' + (index + 1) + ' из ' + rounds.length + ' · Очки ' + score;
+  question.textContent = prompt;
+  options.replaceChildren();
+  feedback.textContent = '';
+  next.hidden = true;
+  const answers = [correct, other, third];
+  for (let i = answers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [answers[i], answers[j]] = [answers[j], answers[i]];
+  }
+  for (const answer of answers) {
+    const button = document.createElement('button');
+    button.textContent = answer;
+    button.onclick = () => {
+      if (answer === correct) score++;
+      for (const choice of options.children) {
+        choice.disabled = true;
+        if (choice.textContent === correct) choice.classList.add('good');
+      }
+      if (answer !== correct) button.classList.add('bad');
+      progress.value = index + 1;
+      status.textContent = 'Раунд ' + (index + 1) + ' из ' + rounds.length + ' · Очки ' + score;
+      feedback.textContent = (answer === correct ? 'Верно! ' : 'Правильный ответ — ' + correct + '. ') + explanation;
+      next.textContent = index + 1 === rounds.length ? 'Показать результат' : 'Дальше';
+      next.hidden = false;
+      next.focus();
+    };
+    options.append(button);
+  }
+}
+
+function showResult() {
+  status.textContent = 'Все раунды пройдены';
+  question.textContent = score + ' из ' + rounds.length;
+  options.replaceChildren();
+  feedback.textContent = score === rounds.length ? 'Все проверки зелёные. Можно мёржить!' : 'Хочешь улучшить результат? Начни новый раунд.';
+  next.textContent = 'Играть снова';
+  question.focus();
+}
+
+next.onclick = () => {
+  index++;
+  if (index === rounds.length) {
+    showResult();
+    return;
+  }
+  if (index > rounds.length) {
+    index = 0;
+    score = 0;
+    progress.value = 0;
+  }
+  showRound();
+  question.focus();
+};
+showRound();
+</script></html>
